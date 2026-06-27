@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>STREAMFLIX — Stream Everything</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0B0B0B;--card:#181818;--accent:#E50914;--accent2:#b20710;--border:#2a2a2a;--surface:#141414}
+body{background:var(--bg);color:#fff;font-family:'Inter',sans-serif;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#111}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 4vw;height:64px;display:flex;align-items:center;justify-content:space-between;transition:background .3s}
+nav.scrolled{background:rgba(11,11,11,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+nav:not(.scrolled){background:linear-gradient(to bottom,rgba(0,0,0,.7),transparent)}
+.logo{font-family:'Bebas Neue',cursive;font-size:2rem;color:var(--accent);letter-spacing:.15em;text-decoration:none;flex-shrink:0}
+.nav-links{display:flex;gap:28px;list-style:none}
+.nav-links a{color:#aaa;text-decoration:none;font-size:.875rem;font-weight:500;transition:color .2s}
+.nav-links a:hover,.nav-links a.active{color:#fff}
+.nav-right{display:flex;align-items:center;gap:12px}
+.search-wrap{position:relative}
+#search-input{background:rgba(0,0,0,.6);border:1px solid var(--border);color:#fff;padding:6px 12px 6px 36px;border-radius:4px;font-size:.8rem;width:220px;outline:none;transition:border .2s}
+#search-input:focus{border-color:var(--accent)}
+#search-input::placeholder{color:#666}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.5;pointer-events:none}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
+.hamburger span{display:block;width:22px;height:2px;background:#fff;transition:.3s}
+.mobile-menu{display:none;position:absolute;top:64px;left:0;right:0;background:rgba(11,11,11,.97);border-bottom:1px solid var(--border);padding:16px 4vw;flex-direction:column;gap:12px}
+.mobile-menu a{color:#aaa;text-decoration:none;font-size:.95rem;padding:8px 0;border-bottom:1px solid var(--border)}
+.mobile-menu a:last-child{border:none}
+.mobile-menu.open{display:flex}
+
+/* PAGES */
+.page{display:none;min-height:100vh}
+.page.active{display:block}
+
+/* HERO */
+.hero{position:relative;height:85vh;min-height:500px;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1s}
+.hero-bg.fade{opacity:0}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(to right,rgba(0,0,0,.85) 40%,transparent),linear-gradient(to top,var(--bg) 8%,transparent 50%)}
+.hero-content{position:absolute;bottom:100px;left:4vw;max-width:520px}
+.hero-genres{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.hero-genre-tag{font-size:.7rem;color:#ccc;border:1px solid #555;padding:2px 8px;border-radius:2px}
+.hero-title{font-family:'Bebas Neue',cursive;font-size:clamp(3rem,7vw,5.5rem);line-height:1;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.8);margin-bottom:10px}
+.hero-meta{display:flex;align-items:center;gap:12px;font-size:.85rem;color:#ccc;margin-bottom:14px;flex-wrap:wrap}
+.hero-rating{color:#4ade80;font-weight:700}
+.hero-age{border:1px solid #666;padding:1px 6px;font-size:.7rem;border-radius:2px}
+.hero-desc{color:#ccc;font-size:.9rem;line-height:1.6;margin-bottom:20px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hero-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn-play{display:flex;align-items:center;gap:6px;background:#fff;color:#000;font-weight:700;padding:10px 24px;border-radius:4px;border:none;cursor:pointer;font-size:.9rem;font-family:'Inter',sans-serif;transition:background .2s}
+.btn-play:hover{background:#ddd}
+.btn-info{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.2);color:#fff;font-weight:600;padding:10px 20px;border-radius:4px;border:none;cursor:pointer;font-size:.9rem;font-family:'Inter',sans-serif;backdrop-filter:blur(4px);transition:background .2s}
+.btn-info:hover{background:rgba(255,255,255,.3)}
+.btn-list{width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-size:1.1rem;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center}
+.btn-list.in-list{background:var(--accent);border-color:var(--accent)}
+.hero-dots{position:absolute;bottom:32px;right:4vw;display:flex;gap:6px}
+.dot{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.35);border:none;cursor:pointer;transition:.3s;padding:0}
+.dot.active{background:var(--accent);width:24px}
+
+/* ROWS */
+.rows-section{padding-bottom:40px}
+.row{margin-bottom:36px}
+.row-title{font-size:1.05rem;font-weight:600;color:#fff;margin-bottom:14px;padding:0 4vw}
+.row-scroll-wrap{position:relative}
+.row-scroll{display:flex;gap:12px;overflow-x:auto;padding:4px 4vw 8px;scrollbar-width:none}
+.row-scroll::-webkit-scrollbar{display:none}
+.row-arrow{position:absolute;top:0;bottom:0;width:40px;background:rgba(0,0,0,.55);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;z-index:2}
+.row-scroll-wrap:hover .row-arrow{opacity:1}
+.row-arrow.left{left:0}
+.row-arrow.right{right:0}
+
+/* CARDS */
+.card{flex-shrink:0;width:160px;border-radius:6px;overflow:hidden;cursor:pointer;position:relative;transition:transform .2s,z-index 0s .2s}
+.card:hover{transform:scale(1.08);z-index:5;transition:transform .2s,z-index 0s}
+.card-poster{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:var(--card)}
+.card-overlay{position:absolute;inset:0;background:rgba(0,0,0,0);transition:background .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.card:hover .card-overlay{background:rgba(0,0,0,.65)}
+.card-rating{position:absolute;top:6px;right:6px;background:var(--accent);color:#fff;font-size:.65rem;font-weight:700;padding:2px 5px;border-radius:3px;opacity:0;transition:opacity .2s}
+.card:hover .card-rating{opacity:1}
+.card-play{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.2s;opacity:0;font-size:1rem}
+.card:hover .card-play{opacity:1}
+.card-play:hover{background:var(--accent);border-color:var(--accent)}
+.card-add{font-size:.7rem;padding:4px 10px;border-radius:12px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer;opacity:0;transition:.2s;white-space:nowrap}
+.card:hover .card-add{opacity:1}
+.card-add.in-list{background:var(--accent);border-color:var(--accent)}
+.card-add:hover{background:rgba(255,255,255,.2)}
+.card-add.in-list:hover{background:var(--accent2)}
+.card-bottom{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.9));padding:8px 6px 6px;opacity:0;transition:opacity .2s}
+.card:hover .card-bottom{opacity:1}
+.card-name{font-size:.72rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-year{font-size:.65rem;color:#aaa}
+
+/* TV CARDS (landscape) */
+.tv-card{flex-shrink:0;width:280px;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--card);transition:transform .2s}
+.tv-card:hover{transform:scale(1.04)}
+.tv-backdrop{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.tv-info{padding:10px}
+.tv-title{font-size:.85rem;font-weight:600;color:#fff;margin-bottom:4px}
+.tv-meta{font-size:.7rem;color:#888}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{position:relative;width:100%;max-width:900px;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;transform:scale(.92);transition:transform .25s}
+.modal-overlay.open .modal-box{transform:scale(1)}
+.modal-box iframe{width:100%;height:100%;border:none}
+.modal-close{position:absolute;top:10px;right:10px;z-index:10;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;border:none;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.modal-close:hover{background:var(--accent)}
+
+/* DETAILS PAGE */
+.details-backdrop{position:relative;height:55vh;min-height:360px;background-size:cover;background-position:center top}
+.details-backdrop-overlay{position:absolute;inset:0;background:linear-gradient(to right,rgba(0,0,0,.75),transparent),linear-gradient(to top,var(--bg) 10%,transparent 55%)}
+.details-back{position:absolute;top:80px;left:4vw;display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.6);cursor:pointer;font-size:.85rem;border:none;background:transparent;transition:color .2s}
+.details-back:hover{color:#fff}
+.details-body{max-width:1200px;margin:-120px auto 0;padding:0 4vw;position:relative;z-index:2}
+.details-inner{display:flex;gap:32px;align-items:flex-start}
+.details-poster{width:160px;flex-shrink:0;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.8);border:1px solid var(--border)}
+.details-info{flex:1}
+.details-genres{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.details-genre-tag{font-size:.7rem;color:var(--accent);border:1px solid rgba(229,9,20,.35);padding:2px 8px;border-radius:3px}
+.details-title{font-family:'Bebas Neue',cursive;font-size:clamp(2.5rem,5vw,4.5rem);color:#fff;margin-bottom:8px;line-height:1}
+.details-meta{display:flex;align-items:center;gap:12px;font-size:.85rem;margin-bottom:14px;flex-wrap:wrap}
+.details-rating{color:#4ade80;font-weight:700;font-size:1rem}
+.details-age{border:1px solid #666;color:#aaa;padding:1px 6px;font-size:.7rem;border-radius:2px}
+.details-desc{color:#ccc;font-size:.9rem;line-height:1.7;margin-bottom:20px;max-width:700px}
+.details-btns{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap}
+.details-credits{font-size:.82rem;color:#aaa;line-height:2}
+.details-credits span{color:#fff}
+
+/* MOVIES GRID PAGE */
+.page-header{padding:80px 4vw 24px}
+.page-header h1{font-family:'Bebas Neue',cursive;font-size:clamp(2.5rem,5vw,4rem);margin-bottom:6px}
+.page-header p{color:#888;font-size:.85rem}
+.filters-row{padding:0 4vw 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filter-input{background:var(--card);border:1px solid var(--border);color:#fff;padding:8px 14px;border-radius:4px;font-size:.82rem;outline:none;font-family:'Inter',sans-serif;transition:border .2s}
+.filter-input:focus{border-color:var(--accent)}
+.filter-input::placeholder{color:#555}
+.filter-select{background:var(--card);border:1px solid var(--border);color:#fff;padding:8px 14px;border-radius:4px;font-size:.82rem;outline:none;font-family:'Inter',sans-serif;cursor:pointer}
+.genre-pills{padding:0 4vw 24px;display:flex;gap:8px;flex-wrap:wrap}
+.genre-pill{padding:6px 16px;border-radius:20px;font-size:.78rem;font-weight:500;border:none;cursor:pointer;transition:.2s;font-family:'Inter',sans-serif}
+.genre-pill.active{background:var(--accent);color:#fff}
+.genre-pill:not(.active){background:var(--card);color:#aaa}
+.genre-pill:not(.active):hover{color:#fff;background:var(--border)}
+.movies-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:0 4vw 60px}
+.grid-card{border-radius:6px;overflow:hidden;cursor:pointer;background:var(--card);transition:transform .2s;position:relative}
+.grid-card:hover{transform:scale(1.04)}
+.grid-card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.grid-card-overlay{position:absolute;inset:0;background:rgba(0,0,0,0);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:background .2s}
+.grid-card:hover .grid-card-overlay{background:rgba(0,0,0,.65)}
+.grid-card-rating{position:absolute;top:6px;right:6px;background:var(--accent);color:#fff;font-size:.65rem;font-weight:700;padding:2px 5px;border-radius:3px}
+.grid-card-play,.grid-card-add{opacity:0;transition:opacity .2s}
+.grid-card:hover .grid-card-play,.grid-card:hover .grid-card-add{opacity:1}
+.grid-card-play{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem}
+.grid-card-play:hover{background:var(--accent);border-color:var(--accent)}
+.grid-card-add{font-size:.7rem;padding:4px 10px;border-radius:12px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+.grid-card-add:hover{background:rgba(255,255,255,.15)}
+.grid-card-add.in-list{background:var(--accent);border-color:var(--accent)}
+.grid-card-info{padding:8px}
+.grid-card-info p{font-size:.75rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid-card-info span{font-size:.68rem;color:#777}
+.empty-state{text-align:center;padding:80px 20px;color:#555}
+.empty-state .emoji{font-size:3rem;margin-bottom:12px}
+
+/* TV SHOWS PAGE */
+.tv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;padding:0 4vw 60px}
+.tv-grid-card{background:var(--card);border-radius:8px;overflow:hidden;cursor:pointer;transition:transform .2s;border:1px solid transparent}
+.tv-grid-card:hover{transform:scale(1.02);border-color:var(--border)}
+.tv-grid-backdrop{width:100%;aspect-ratio:16/9;object-fit:cover;position:relative;display:block}
+.tv-grid-body{padding:14px}
+.tv-grid-title{font-weight:600;font-size:.95rem;margin-bottom:4px}
+.tv-grid-meta{font-size:.73rem;color:#777;margin-bottom:8px}
+.tv-grid-desc{font-size:.75rem;color:#888;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tv-grid-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.tv-rating{color:#4ade80;font-size:.8rem;font-weight:600}
+.tv-grid-add{font-size:.7rem;padding:4px 10px;border-radius:12px;border:1px solid var(--border);background:transparent;color:#aaa;cursor:pointer;transition:.2s}
+.tv-grid-add:hover{border-color:#fff;color:#fff}
+.tv-grid-add.in-list{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* MY LIST */
+.mylist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:0 4vw 60px}
+.mylist-card{position:relative;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--card)}
+.mylist-card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.mylist-remove{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.8);color:#fff;border:none;cursor:pointer;font-size:.75rem;display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s}
+.mylist-card:hover .mylist-remove{opacity:1}
+.mylist-remove:hover{background:var(--accent)}
+.mylist-type{position:absolute;top:6px;left:6px;font-size:.65rem;background:rgba(0,0,0,.75);padding:2px 5px;border-radius:3px;color:#ccc}
+.mylist-label{padding:6px 4px 2px}
+.mylist-label p{font-size:.73rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mylist-label span{font-size:.65rem;color:#777}
+
+/* SEARCH PAGE */
+.search-results{padding:0 4vw 60px;display:flex;flex-direction:column;gap:12px}
+.result-card{display:flex;gap:14px;background:var(--card);border-radius:8px;overflow:hidden;cursor:pointer;transition:background .2s}
+.result-card:hover{background:#222}
+.result-poster{width:80px;flex-shrink:0;aspect-ratio:2/3;object-fit:cover}
+.result-body{padding:12px 12px 12px 0;flex:1;min-width:0}
+.result-title{font-weight:600;font-size:.9rem;margin-bottom:4px}
+.result-meta{font-size:.72rem;color:#888;margin-bottom:6px}
+.result-desc{font-size:.75rem;color:#777;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px}
+.result-btns{display:flex;gap:8px}
+.result-play{font-size:.72rem;background:#fff;color:#000;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:4px;font-family:'Inter',sans-serif}
+.result-add{font-size:.72rem;border:1px solid #555;background:transparent;color:#aaa;padding:4px 10px;border-radius:4px;cursor:pointer;font-family:'Inter',sans-serif;transition:.2s}
+.result-add:hover{border-color:#fff;color:#fff}
+.result-add.in-list{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ABOUT */
+.about-wrap{max-width:900px;margin:0 auto;padding:100px 4vw 60px}
+.about-wrap h1{font-family:'Bebas Neue',cursive;font-size:clamp(3rem,7vw,6rem);color:var(--accent);margin-bottom:16px;letter-spacing:.05em}
+.about-wrap p{color:#ccc;font-size:1rem;line-height:1.8;margin-bottom:32px;max-width:600px}
+.about-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.about-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px}
+.about-card h3{color:var(--accent);font-size:.85rem;font-weight:600;margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em}
+.about-card ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.about-card li{color:#aaa;font-size:.82rem;display:flex;align-items:center;gap:6px}
+.about-card li::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+
+/* FOOTER */
+footer{background:var(--bg);border-top:1px solid var(--border);padding:48px 4vw 32px}
+.footer-inner{max-width:1200px;margin:0 auto}
+.footer-logo{font-family:'Bebas Neue',cursive;font-size:1.8rem;color:var(--accent);letter-spacing:.15em;display:block;margin-bottom:24px;text-decoration:none}
+.footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px;margin-bottom:32px}
+.footer-col h4{color:#ddd;font-size:.78rem;font-weight:600;margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em}
+.footer-col a{display:block;color:#666;font-size:.78rem;text-decoration:none;margin-bottom:6px;transition:color .2s}
+.footer-col a:hover{color:#fff}
+.footer-bottom{color:#444;font-size:.72rem;border-top:1px solid var(--border);padding-top:20px}
+
+/* TOAST */
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid var(--border);color:#fff;padding:10px 20px;border-radius:6px;font-size:.82rem;z-index:300;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:768px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  #search-input{width:160px}
+  .details-inner{flex-direction:column}
+  .details-poster{width:120px}
+  .details-backdrop{height:40vh}
+  .details-body{margin-top:-60px}
+}
+@media(max-width:480px){
+  #search-input{display:none}
+  .search-icon{display:none}
+  .movies-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .mylist-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a class="logo" href="#" onclick="showPage('home');return false">STREAMFLIX</a>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showPage('home');return false" data-page="home">Home</a></li>
+    <li><a href="#" onclick="showPage('movies');return false" data-page="movies">Movies</a></li>
+    <li><a href="#" onclick="showPage('tv');return false" data-page="tv">TV Shows</a></li>
+    <li><a href="#" onclick="showPage('mylist');return false" data-page="mylist">My List</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="search-wrap">
+      <svg class="search-icon" width="14" height="14" fill="none" stroke="white" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search-input" placeholder="Search titles, genres..." oninput="handleSearch(this.value)" onfocus="if(this.value.trim())showPage('search')"/>
+    </div>
+    <div class="hamburger" onclick="toggleMobile()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#" onclick="showPage('home');toggleMobile();return false">Home</a>
+    <a href="#" onclick="showPage('movies');toggleMobile();return false">Movies</a>
+    <a href="#" onclick="showPage('tv');toggleMobile();return false">TV Shows</a>
+    <a href="#" onclick="showPage('mylist');toggleMobile();return false">My List</a>
+    <a href="#" onclick="showPage('about');toggleMobile();return false">About</a>
+  </div>
+</nav>
+
+<!-- TRAILER MODAL -->
+<div class="modal-overlay" id="trailer-modal" onclick="closeTrailer(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeTrailer()">✕</button>
+    <iframe id="trailer-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen allowfullscreen></iframe>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+  <div class="hero" id="hero">
+    <div class="hero-bg" id="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-genres" id="hero-genres"></div>
+      <div class="hero-title" id="hero-title"></div>
+      <div class="hero-meta" id="hero-meta"></div>
+      <div class="hero-desc" id="hero-desc"></div>
+      <div class="hero-btns">
+        <button class="btn-play" id="hero-play" onclick="heroPlay()">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play
+        </button>
+        <button class="btn-info" id="hero-info">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>More Info
+        </button>
+        <button class="btn-list" id="hero-list-btn" onclick="heroToggleList()">+</button>
+      </div>
+    </div>
+    <div class="hero-dots" id="hero-dots"></div>
+  </div>
+  <div class="rows-section" id="home-rows"></div>
+  <div id="home-footer"></div>
+</div>
+
+<!-- MOVIES PAGE -->
+<div class="page" id="page-movies">
+  <div class="page-header">
+    <h1>Movies</h1>
+    <p id="movies-count"></p>
+  </div>
+  <div class="filters-row">
+    <input class="filter-input" type="text" placeholder="Search movies..." oninput="filterMovies()" id="movies-search"/>
+    <select class="filter-select" onchange="filterMovies()" id="movies-sort">
+      <option value="rating">Sort by Rating</option>
+      <option value="year">Sort by Year</option>
+      <option value="title">Sort by Title</option>
+    </select>
+  </div>
+  <div class="genre-pills" id="movies-genre-pills"></div>
+  <div class="movies-grid" id="movies-grid"></div>
+  <div id="movies-footer"></div>
+</div>
+
+<!-- TV PAGE -->
+<div class="page" id="page-tv">
+  <div class="page-header">
+    <h1>TV Shows</h1>
+    <p>5 critically acclaimed series</p>
+  </div>
+  <div class="tv-grid" id="tv-grid"></div>
+  <div id="tv-footer"></div>
+</div>
+
+<!-- SEARCH PAGE -->
+<div class="page" id="page-search">
+  <div class="page-header" style="padding-bottom:8px">
+    <h1>Search</h1>
+  </div>
+  <div style="padding:0 4vw 20px">
+    <input class="filter-input" type="text" id="search-page-input" placeholder="Titles, genres, years..." oninput="handleSearchPage(this.value)" style="width:100%;max-width:600px;padding:14px 16px;font-size:1rem"/>
+  </div>
+  <p id="search-count" style="padding:0 4vw 16px;color:#666;font-size:.82rem"></p>
+  <div class="search-results" id="search-results"></div>
+  <div id="search-footer"></div>
+</div>
+
+<!-- MYLIST PAGE -->
+<div class="page" id="page-mylist">
+  <div class="page-header">
+    <h1>My List</h1>
+    <p id="mylist-count"></p>
+  </div>
+  <div class="mylist-grid" id="mylist-grid"></div>
+  <div id="mylist-footer"></div>
+</div>
+
+<!-- DETAILS PAGE -->
+<div class="page" id="page-details">
+  <div class="details-backdrop" id="details-backdrop">
+    <div class="details-backdrop-overlay"></div>
+    <button class="details-back" onclick="goBack()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>Back
+    </button>
+  </div>
+  <div class="details-body">
+    <div class="details-inner">
+      <img class="details-poster" id="details-poster" src="" alt=""/>
+      <div class="details-info">
+        <div class="details-genres" id="details-genres"></div>
+        <div class="details-title" id="details-title"></div>
+        <div class="details-meta" id="details-meta"></div>
+        <div class="details-desc" id="details-desc"></div>
+        <div class="details-btns">
+          <button class="btn-play" id="details-play-btn">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play
+          </button>
+          <button class="btn-info" id="details-list-btn" style="background:transparent;border:1px solid #666">+ My List</button>
+        </div>
+        <div class="details-credits" id="details-credits"></div>
+      </div>
+    </div>
+    <div id="similar-row" style="margin-top:48px"></div>
+  </div>
+  <div id="details-footer"></div>
+</div>
+
+<!-- ABOUT PAGE -->
+<div class="page" id="page-about">
+  <div class="about-wrap">
+    <h1>STREAMFLIX</h1>
+    <p>A premium streaming platform portfolio project built with pure HTML, CSS, and JavaScript. Features 25 movies and 5 acclaimed TV series with trailer playback, My List, Continue Watching, and instant search.</p>
+    <div class="about-cards">
+      <div class="about-card"><h3>Tech Stack</h3><ul><li>Vanilla HTML/CSS/JS</li><li>No build tools needed</li><li>CSS animations</li><li>localStorage</li></ul></div>
+      <div class="about-card"><h3>Features</h3><ul><li>Trailer playback</li><li>My List (saved)</li><li>Continue Watching</li><li>Instant Search</li></ul></div>
+      <div class="about-card"><h3>Content</h3><ul><li>25 Movies</li><li>5 TV Series</li><li>Multiple genres</li><li>TMDB posters</li></ul></div>
+    </div>
+  </div>
+  <div id="about-footer"></div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const MOVIES = [
+  {id:1,title:"Interstellar",poster:"https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",backdrop:"https://image.tmdb.org/t/p/original/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg",desc:"A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival as Earth faces environmental collapse.",genre:["Sci-Fi","Adventure","Drama"],year:2014,runtime:"2h 49m",rating:8.7,age:"PG-13",cast:["Matthew McConaughey","Anne Hathaway","Jessica Chastain"],director:"Christopher Nolan",trailer:"zSWdZVtXT7E",cat:["Trending","Top Rated","Sci-Fi"]},
+  {id:2,title:"The Dark Knight",poster:"https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",backdrop:"https://image.tmdb.org/t/p/original/hkBaDkMWbLaf8B1lsWsKX7Ew3Xq.jpg",desc:"When the menace known as the Joker wreaks havoc on Gotham, Batman must accept one of the greatest psychological and physical tests of his ability.",genre:["Action","Crime","Thriller"],year:2008,runtime:"2h 32m",rating:9.0,age:"PG-13",cast:["Christian Bale","Heath Ledger","Aaron Eckhart"],director:"Christopher Nolan",trailer:"EXeTwQWrcwY",cat:["Trending","Top Rated","Action","Thriller"]},
+  {id:3,title:"Inception",poster:"https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",backdrop:"https://image.tmdb.org/t/p/original/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",desc:"A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",genre:["Sci-Fi","Action","Thriller"],year:2010,runtime:"2h 28m",rating:8.8,age:"PG-13",cast:["Leonardo DiCaprio","Joseph Gordon-Levitt","Elliot Page"],director:"Christopher Nolan",trailer:"YoHD9XEInc0",cat:["Trending","Top Rated","Sci-Fi","Action"]},
+  {id:4,title:"Dune: Part Two",poster:"https://image.tmdb.org/t/p/w500/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg",backdrop:"https://image.tmdb.org/t/p/original/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg",desc:"Paul Atreides unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.",genre:["Sci-Fi","Adventure","Action"],year:2024,runtime:"2h 46m",rating:8.5,age:"PG-13",cast:["Timothée Chalamet","Zendaya","Rebecca Ferguson"],director:"Denis Villeneuve",trailer:"Way9Dexny3w",cat:["Trending","New Releases","Sci-Fi"]},
+  {id:5,title:"Oppenheimer",poster:"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",backdrop:"https://image.tmdb.org/t/p/original/rLb2cwF3Pazuxaj0sRXQ037tGI1.jpg",desc:"The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb during World War II.",genre:["Drama","History","Thriller"],year:2023,runtime:"3h 00m",rating:8.3,age:"R",cast:["Cillian Murphy","Emily Blunt","Matt Damon"],director:"Christopher Nolan",trailer:"uYPbbksJxIg",cat:["Popular","Top Rated","Drama","Thriller"]},
+  {id:6,title:"The Avengers",poster:"https://image.tmdb.org/t/p/w500/RYMX2wcKCBAr24UyPD7xwmjaTn.jpg",backdrop:"https://image.tmdb.org/t/p/original/9BBTo63ANSmhC4e6r62OJFuK2GL.jpg",desc:"Earth's mightiest heroes must come together and learn to fight as a team to stop the mischievous Loki and his alien army.",genre:["Action","Adventure","Sci-Fi"],year:2012,runtime:"2h 23m",rating:8.0,age:"PG-13",cast:["Robert Downey Jr.","Chris Evans","Mark Ruffalo"],director:"Joss Whedon",trailer:"eOrNdBpGMv8",cat:["Popular","Action","Adventure"]},
+  {id:7,title:"Parasite",poster:"https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",backdrop:"https://image.tmdb.org/t/p/original/ApiBzeaa95TNYLiHkZQ8jxcPxDj.jpg",desc:"Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.",genre:["Drama","Comedy","Thriller"],year:2019,runtime:"2h 12m",rating:8.5,age:"R",cast:["Song Kang-ho","Lee Sun-kyun","Cho Yeo-jeong"],director:"Bong Joon-ho",trailer:"5xH0HfJHsaY",cat:["Top Rated","Drama","Comedy","Thriller"]},
+  {id:8,title:"Mad Max: Fury Road",poster:"https://image.tmdb.org/t/p/w500/8tZYtuWezp8JbcsvHYO0O46tFbo.jpg",backdrop:"https://image.tmdb.org/t/p/original/phszHPFMBFOKEBVZMQCOeCSnBwj.jpg",desc:"In a post-apocalyptic wasteland, a woman rebels against a tyrannical ruler in search for her homeland with the aid of a group of female prisoners.",genre:["Action","Adventure","Sci-Fi"],year:2015,runtime:"2h 0m",rating:8.1,age:"R",cast:["Tom Hardy","Charlize Theron","Nicholas Hoult"],director:"George Miller",trailer:"hEJnMQG9ev8",cat:["Top Rated","Action","Adventure"]},
+  {id:9,title:"Get Out",poster:"https://image.tmdb.org/t/p/w500/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg",backdrop:"https://image.tmdb.org/t/p/original/5aDsNtPy8MH6FNLnzVzqQb81dxs.jpg",desc:"A young African-American visits his white girlfriend's parents for the weekend, where his uneasiness eventually reaches a boiling point.",genre:["Horror","Mystery","Thriller"],year:2017,runtime:"1h 44m",rating:7.7,age:"R",cast:["Daniel Kaluuya","Allison Williams","Bradley Whitford"],director:"Jordan Peele",trailer:"DzfpyUB60YY",cat:["Popular","Horror","Thriller"]},
+  {id:10,title:"The Grand Budapest Hotel",poster:"https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",backdrop:"https://image.tmdb.org/t/p/original/1Boy8o5Wq5Fp1Pb5JdqzWIlGxkB.jpg",desc:"A writer encounters the owner of an aging high-class hotel, who tells him of his early years serving as a lobby boy under an exceptional concierge.",genre:["Comedy","Drama","Adventure"],year:2014,runtime:"1h 39m",rating:8.1,age:"R",cast:["Ralph Fiennes","F. Murray Abraham","Saoirse Ronan"],director:"Wes Anderson",trailer:"1Fg4PnlhkfY",cat:["Top Rated","Comedy","Drama"]},
+  {id:11,title:"Blade Runner 2049",poster:"https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",backdrop:"https://image.tmdb.org/t/p/original/sQkXOjCm0qy8v5BGiKkNsBt4CHQ.jpg",desc:"A young blade runner's discovery of a long-buried secret leads him to track down former blade runner Rick Deckard, missing for thirty years.",genre:["Sci-Fi","Drama","Mystery"],year:2017,runtime:"2h 44m",rating:8.0,age:"R",cast:["Ryan Gosling","Harrison Ford","Ana de Armas"],director:"Denis Villeneuve",trailer:"gCcx85zbxz4",cat:["Popular","Sci-Fi","Drama"]},
+  {id:12,title:"Knives Out",poster:"https://image.tmdb.org/t/p/w500/pThyQovXQrw2m0s9x82twj48Jq4.jpg",backdrop:"https://image.tmdb.org/t/p/original/gYsELRgy1gd0sQEFGedmgpqQLmU.jpg",desc:"A detective investigates the death of a patriarch of an eccentric, combative family.",genre:["Comedy","Drama","Mystery"],year:2019,runtime:"2h 10m",rating:7.9,age:"PG-13",cast:["Daniel Craig","Chris Evans","Ana de Armas"],director:"Rian Johnson",trailer:"xi-1NchUqMA",cat:["Popular","Comedy","Drama"]},
+  {id:13,title:"Avengers: Endgame",poster:"https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg",backdrop:"https://image.tmdb.org/t/p/original/7RyHsO4yDXtBv1zUU3mTpHeQ0d5.jpg",desc:"After the devastating events of Infinity War, the Avengers assemble once more to reverse Thanos' actions and restore the universe.",genre:["Action","Adventure","Drama"],year:2019,runtime:"3h 1m",rating:8.4,age:"PG-13",cast:["Robert Downey Jr.","Chris Evans","Scarlett Johansson"],director:"Anthony & Joe Russo",trailer:"TcMBFSGVi1c",cat:["Trending","Popular","Action","Adventure"]},
+  {id:14,title:"Whiplash",poster:"https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeuedmO.jpg",backdrop:"https://image.tmdb.org/t/p/original/oEfxCnOOy35SBFZQ7CAdBDCgJCG.jpg",desc:"A promising young drummer enrolls at a cut-throat music conservatory where his dreams of greatness are tested by an intense instructor.",genre:["Drama","Music"],year:2014,runtime:"1h 47m",rating:8.5,age:"R",cast:["Miles Teller","J.K. Simmons","Paul Reiser"],director:"Damien Chazelle",trailer:"7d_jQycdQGo",cat:["Top Rated","Drama"]},
+  {id:15,title:"The Wolf of Wall Street",poster:"https://image.tmdb.org/t/p/w500/pWHf4khOloNVfCxscsXFj3jj6gP.jpg",backdrop:"https://image.tmdb.org/t/p/original/pBqFIIzVVJo8Gv9xXKOFnCqQUuB.jpg",desc:"Based on the true story of Jordan Belfort, from his rise as a wealthy stock-broker to his fall involving crime and corruption.",genre:["Comedy","Crime","Drama"],year:2013,runtime:"3h 0m",rating:8.2,age:"R",cast:["Leonardo DiCaprio","Jonah Hill","Margot Robbie"],director:"Martin Scorsese",trailer:"iszwuX1AK6A",cat:["Popular","Comedy","Drama"]},
+  {id:16,title:"The Matrix",poster:"https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",backdrop:"https://image.tmdb.org/t/p/original/ncEsesgOJDNrTUED89hYbA117oo.jpg",desc:"A computer hacker learns the shocking truth: the life he knows is the elaborate deception of an evil cyber-intelligence.",genre:["Action","Sci-Fi"],year:1999,runtime:"2h 16m",rating:8.7,age:"R",cast:["Keanu Reeves","Laurence Fishburne","Carrie-Anne Moss"],director:"Lana & Lilly Wachowski",trailer:"vKQi3bBA1y8",cat:["Top Rated","Action","Sci-Fi"]},
+  {id:17,title:"Joker",poster:"https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg",backdrop:"https://image.tmdb.org/t/p/original/n6bUvigpRFqSwmPp1ZIz5HofFoF.jpg",desc:"In Gotham City, mentally troubled comedian Arthur Fleck is disregarded by society, embarking on a downward spiral of revolution and crime.",genre:["Crime","Drama","Thriller"],year:2019,runtime:"2h 2m",rating:8.4,age:"R",cast:["Joaquin Phoenix","Robert De Niro","Zazie Beetz"],director:"Todd Phillips",trailer:"zAGVQLHvwOY",cat:["Trending","Popular","Drama","Thriller"]},
+  {id:18,title:"No Country for Old Men",poster:"https://image.tmdb.org/t/p/w500/or1gBugydmjToAEq7OZY0owwFk.jpg",backdrop:"https://image.tmdb.org/t/p/original/rrAJEdCCBJECxmIBVKXM0pEMJVm.jpg",desc:"Violence and mayhem ensue after a hunter stumbles upon a drug deal gone wrong and more than two million dollars near the Rio Grande.",genre:["Crime","Drama","Thriller"],year:2007,runtime:"2h 2m",rating:8.1,age:"R",cast:["Tommy Lee Jones","Javier Bardem","Josh Brolin"],director:"Joel & Ethan Coen",trailer:"38A__WT3-o0",cat:["Top Rated","Drama","Thriller"]},
+  {id:19,title:"La La Land",poster:"https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",backdrop:"https://image.tmdb.org/t/p/original/yGpCFCB7sMBxe8g5gcWKs2TFmVm.jpg",desc:"While navigating their careers in Los Angeles, a pianist and an actress fall in love while attempting to reconcile their aspirations for the future.",genre:["Comedy","Drama","Music"],year:2016,runtime:"2h 8m",rating:8.0,age:"PG-13",cast:["Ryan Gosling","Emma Stone","John Legend"],director:"Damien Chazelle",trailer:"0pdqf4P9MB8",cat:["Popular","Comedy","Drama"]},
+  {id:20,title:"Arrival",poster:"https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",backdrop:"https://image.tmdb.org/t/p/original/rjkmygFd5LNhivAAnol5mSCEGQT.jpg",desc:"A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear around the world.",genre:["Drama","Mystery","Sci-Fi"],year:2016,runtime:"1h 56m",rating:7.9,age:"PG-13",cast:["Amy Adams","Jeremy Renner","Forest Whitaker"],director:"Denis Villeneuve",trailer:"tFMo3UJ4B4g",cat:["Popular","Sci-Fi","Drama"]},
+  {id:21,title:"Hereditary",poster:"https://image.tmdb.org/t/p/w500/p5UMHSEkk0hmOqEuNq8Lbw1JqBo.jpg",backdrop:"https://image.tmdb.org/t/p/original/mv1EoMNtjYiJBBzJHJeSQdoUVMT.jpg",desc:"A grieving family is haunted by tragic and disturbing occurrences after the death of their secretive grandmother.",genre:["Drama","Horror","Mystery"],year:2018,runtime:"2h 7m",rating:7.3,age:"R",cast:["Toni Collette","Alex Wolff","Milly Shapiro"],director:"Ari Aster",trailer:"V6wWKNij_Hw",cat:["Popular","Horror"]},
+  {id:22,title:"Spider-Man: Into the Spider-Verse",poster:"https://image.tmdb.org/t/p/w500/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg",backdrop:"https://image.tmdb.org/t/p/original/7d6EY00g1c39SGZOoCJ5Py9nNth.jpg",desc:"Teen Miles Morales becomes Spider-Man and must join with five spider-powered individuals to stop a threat for all realities.",genre:["Action","Adventure","Animation"],year:2018,runtime:"1h 57m",rating:8.4,age:"PG",cast:["Shameik Moore","Jake Johnson","Hailee Steinfeld"],director:"Bob Persichetti et al.",trailer:"tg52up16eq0",cat:["Popular","Action","Adventure"]},
+  {id:23,title:"Tenet",poster:"https://image.tmdb.org/t/p/w500/k68nPLbIST6NP96JmTxmZijOneN.jpg",backdrop:"https://image.tmdb.org/t/p/original/wzJRB4MKi3yK138bJyuL9nx47y6.jpg",desc:"Armed with only one word, Tenet, a Protagonist journeys through a twilight world of international espionage on a mission beyond real time.",genre:["Action","Sci-Fi","Thriller"],year:2020,runtime:"2h 30m",rating:7.3,age:"PG-13",cast:["John David Washington","Robert Pattinson","Elizabeth Debicki"],director:"Christopher Nolan",trailer:"L3pk_TBkihU",cat:["Popular","Action","Sci-Fi","Thriller"]},
+  {id:24,title:"Moonlight",poster:"https://image.tmdb.org/t/p/w500/4911T5FbJ9eAlnMqwoUleXqdwAh.jpg",backdrop:"https://image.tmdb.org/t/p/original/pBpBb9sTRSBh7fdejGPBhWJhZOF.jpg",desc:"A young African-American man grapples with his identity and sexuality while experiencing the everyday struggles of childhood and adulthood.",genre:["Drama"],year:2016,runtime:"1h 51m",rating:7.4,age:"R",cast:["Mahershala Ali","Naomie Harris","Trevante Rhodes"],director:"Barry Jenkins",trailer:"9NJj12tJzqc",cat:["Top Rated","Drama"]},
+  {id:25,title:"Everything Everywhere All at Once",poster:"https://image.tmdb.org/t/p/w500/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg",backdrop:"https://image.tmdb.org/t/p/original/ss0Os3uWJfQAENILHZUdX8Tt1OC.jpg",desc:"A middle-aged Chinese immigrant is swept up in an adventure where she alone can save existence by exploring other universes.",genre:["Action","Adventure","Comedy","Sci-Fi"],year:2022,runtime:"2h 19m",rating:7.8,age:"R",cast:["Michelle Yeoh","Ke Huy Quan","Stephanie Hsu"],director:"Daniel Kwan & Daniel Scheinert",trailer:"wxN1T1uxQ2g",cat:["Trending","New Releases","Action","Comedy","Sci-Fi"]}
+];
+
+const TV = [
+  {id:101,title:"Breaking Bad",poster:"https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",backdrop:"https://image.tmdb.org/t/p/original/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",desc:"A high school chemistry teacher turned meth producer partners with a former student as he battles terminal cancer.",genre:["Crime","Drama","Thriller"],year:2008,seasons:5,episodes:62,rating:9.5,age:"TV-MA",cast:["Bryan Cranston","Aaron Paul","Anna Gunn"],creator:"Vince Gilligan",trailer:"HhesaQXLuRY",cat:["Trending","Top Rated","Crime","Drama"]},
+  {id:102,title:"Chernobyl",poster:"https://image.tmdb.org/t/p/w500/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",backdrop:"https://image.tmdb.org/t/p/original/suopoADq0k8YZr4dQXcU6pToj6s.jpg",desc:"This miniseries explores the 1986 Chernobyl nuclear disaster and the brave men and women who tried to contain it.",genre:["Drama","History","Mystery"],year:2019,seasons:1,episodes:5,rating:9.4,age:"TV-MA",cast:["Jared Harris","Stellan Skarsgård","Emily Watson"],creator:"Craig Mazin",trailer:"s9APLXM9Ei8",cat:["Top Rated","Drama"]},
+  {id:103,title:"Stranger Things",poster:"https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg",backdrop:"https://image.tmdb.org/t/p/original/56v2KjBlU4XaOv9rVYEQypROD7P.jpg",desc:"When a young boy disappears, his mother, a police chief and friends must confront terrifying supernatural forces to get him back.",genre:["Drama","Fantasy","Horror","Mystery"],year:2016,seasons:4,episodes:42,rating:8.7,age:"TV-14",cast:["Millie Bobby Brown","Finn Wolfhard","Winona Ryder"],creator:"Matt & Ross Duffer",trailer:"b9EkMc79ZSU",cat:["Trending","Popular","Drama","Mystery"]},
+  {id:104,title:"The Last of Us",poster:"https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg",backdrop:"https://image.tmdb.org/t/p/original/uDgy6hyPd82kOHh6I95iiDefApB.jpg",desc:"Joel is hired to smuggle Ellie out of an oppressive quarantine zone. What starts as a small job soon becomes a brutal journey.",genre:["Action","Adventure","Drama","Sci-Fi"],year:2023,seasons:2,episodes:19,rating:8.8,age:"TV-MA",cast:["Pedro Pascal","Bella Ramsey","Gabriel Luna"],creator:"Craig Mazin & Neil Druckmann",trailer:"uLtkt8BonwM",cat:["Trending","New Releases","Action","Drama"]},
+  {id:105,title:"Severance",poster:"https://image.tmdb.org/t/p/w500/lIv1QinFqz4dlp5U4lQ6HaiskOZ.jpg",backdrop:"https://image.tmdb.org/t/p/original/rT3ouVFMRFJuQa5GEW4xBHOE29u.jpg",desc:"Mark leads office workers whose memories are surgically divided between work and personal lives. A mysterious colleague sparks a quest for truth.",genre:["Drama","Mystery","Sci-Fi","Thriller"],year:2022,seasons:2,episodes:19,rating:8.7,age:"TV-MA",cast:["Adam Scott","Britt Lower","Patricia Arquette"],creator:"Dan Erickson",trailer:"xEQP4VVuyrY",cat:["Trending","New Releases","Drama","Mystery"]}
+];
+
+const ALL = [...MOVIES.map(m=>({...m,type:'movie'})),...TV.map(t=>({...t,type:'tv'}))];
+
+// ===================== STATE =====================
+let heroItems = MOVIES.filter(m=>m.cat.includes('Trending')).slice(0,5);
+let heroIdx = 0;
+let heroTimer = null;
+let prevPage = 'home';
+let currentDetailItem = null;
+let moviesActiveGenre = 'All';
+
+// ===================== STORAGE =====================
+function getMyList(){try{return JSON.parse(localStorage.getItem('sf_list')||'[]')}catch{return[]}}
+function saveMyList(l){localStorage.setItem('sf_list',JSON.stringify(l))}
+function isInList(id){return getMyList().some(i=>i.id===id)}
+function toggleList(item){
+  let l=getMyList();
+  if(l.some(i=>i.id===item.id)){l=l.filter(i=>i.id!==item.id);saveMyList(l);showToast('Removed from My List');return false}
+  else{l=[...l,{id:item.id,type:item.type}];saveMyList(l);showToast('Added to My List ✓');return true}
+}
+function getContinue(){try{return JSON.parse(localStorage.getItem('sf_continue')||'[]')}catch{return[]}}
+function addContinue(item){let l=getContinue().filter(i=>i.id!==item.id);l=[{id:item.id,type:item.type},...l].slice(0,10);localStorage.setItem('sf_continue',JSON.stringify(l))}
+
+// ===================== TOAST =====================
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+
+// ===================== TRAILER =====================
+function openTrailer(key,item){
+  if(item)addContinue(item);
+  document.getElementById('trailer-iframe').src=`https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0`;
+  document.getElementById('trailer-modal').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeTrailer(e){
+  if(e&&e.target!==document.getElementById('trailer-modal')&&!e.target.classList.contains('modal-close'))return;
+  if(e&&e.target===document.getElementById('trailer-modal')||!e||e.target.classList.contains('modal-close')){
+    document.getElementById('trailer-modal').classList.remove('open');
+    document.getElementById('trailer-iframe').src='';
+    document.body.style.overflow='';
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTrailer({target:document.getElementById('trailer-modal')})});
+
+// ===================== NAVIGATION =====================
+function showPage(name,item){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a=>{
+    a.classList.toggle('active',a.dataset.page===name);
+  });
+  if(name!=='details')prevPage=name;
+  window.scrollTo(0,0);
+  if(name==='home')renderHome();
+  else if(name==='movies')renderMovies();
+  else if(name==='tv')renderTV();
+  else if(name==='mylist')renderMyList();
+  else if(name==='details'&&item)renderDetails(item);
+  else if(name==='search'){setTimeout(()=>document.getElementById('search-page-input').focus(),100)}
+}
+function goBack(){showPage(prevPage)}
+function toggleMobile(){document.getElementById('mobile-menu').classList.toggle('open')}
+
+// ===================== FOOTER =====================
+function makeFooter(){
+  return`<footer><div class="footer-inner"><a class="footer-logo" href="#" onclick="showPage('home');return false">STREAMFLIX</a><div class="footer-grid"><div class="footer-col"><h4>Platform</h4><a href="#" onclick="showPage('movies');return false">Movies</a><a href="#" onclick="showPage('tv');return false">TV Shows</a><a href="#" onclick="showPage('mylist');return false">My List</a></div><div class="footer-col"><h4>Company</h4><a href="#" onclick="showPage('about');return false">About</a><a href="#">Careers</a><a href="#">Press</a></div><div class="footer-col"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Cookie Preferences</a></div><div class="footer-col"><h4>Connect</h4><a href="#">Twitter / X</a><a href="#">Instagram</a><a href="#">Contact Us</a></div></div><div class="footer-bottom">© ${new Date().getFullYear()} Streamflix — A frontend portfolio project. All trailers belong to their respective owners.</div></div></footer>`;
+}
+
+// ===================== HERO =====================
+function setHero(idx){
+  const item=heroItems[idx];
+  const bg=document.getElementById('hero-bg');
+  bg.classList.add('fade');
+  setTimeout(()=>{
+    bg.style.backgroundImage=`url(${item.backdrop})`;
+    bg.classList.remove('fade');
+  },500);
+  document.getElementById('hero-genres').innerHTML=item.genre.slice(0,3).map(g=>`<span class="hero-genre-tag">${g}</span>`).join('');
+  document.getElementById('hero-title').textContent=item.title;
+  document.getElementById('hero-desc').textContent=item.desc;
+  document.getElementById('hero-meta').innerHTML=`<span class="hero-rating">★ ${item.rating}</span><span>${item.year}</span><span>${item.runtime}</span><span class="hero-age">${item.age}</span>`;
+  const listBtn=document.getElementById('hero-list-btn');
+  listBtn.textContent=isInList(item.id)?'✓':'+';
+  listBtn.className='btn-list'+(isInList(item.id)?' in-list':'');
+  document.getElementById('hero-info').onclick=()=>showPage('details',item);
+  // dots
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+}
+function heroPlay(){openTrailer(heroItems[heroIdx].trailer,{...heroItems[heroIdx],type:'movie'})}
+function heroToggleList(){
+  const item=heroItems[heroIdx];
+  toggleList({...item,type:'movie'});
+  const btn=document.getElementById('hero-list-btn');
+  const inList=isInList(item.id);
+  btn.textContent=inList?'✓':'+';
+  btn.className='btn-list'+(inList?' in-list':'');
+}
+function startHeroTimer(){
+  clearInterval(heroTimer);
+  heroTimer=setInterval(()=>{heroIdx=(heroIdx+1)%heroItems.length;setHero(heroIdx)},8000);
+}
+
+// ===================== CARD HTML =====================
+function cardHTML(item,type='movie'){
+  const inList=isInList(item.id);
+  return`<div class="card" onclick="showPage('details',window.__item_${item.id})">
+    <img class="card-poster" src="${item.poster}" alt="${item.title}" loading="lazy" onerror="this.style.background='#222';this.style.minHeight='240px'"/>
+    <div class="card-overlay">
+      <span class="card-rating">★ ${item.rating}</span>
+      <button class="card-play" onclick="event.stopPropagation();openTrailer('${item.trailer}',window.__item_${item.id})">▶</button>
+      <button class="card-add ${inList?'in-list':''}" id="card-add-${item.id}" onclick="event.stopPropagation();cardToggleList(${item.id})">${inList?'✓ In List':'+ My List'}</button>
+    </div>
+    <div class="card-bottom"><div class="card-name">${item.title}</div><div class="card-year">${item.year}</div></div>
+  </div>`;
+}
+
+function cardToggleList(id){
+  const item=ALL.find(i=>i.id===id);
+  if(!item)return;
+  const result=toggleList(item);
+  const btn=document.getElementById('card-add-'+id);
+  if(btn){btn.textContent=result?'✓ In List':'+ My List';btn.className='card-add'+(result?' in-list':'');}
+}
+
+function makeRow(title,items,type='movie'){
+  if(!items||!items.length)return'';
+  const id='row-'+Math.random().toString(36).slice(2);
+  return`<div class="row"><div class="row-title">${title}</div><div class="row-scroll-wrap"><button class="row-arrow left" onclick="scrollRow('${id}',-1)">&#8249;</button><div class="row-scroll" id="${id}">${items.map(i=>cardHTML(i,type)).join('')}</div><button class="row-arrow right" onclick="scrollRow('${id}',1)">&#8250;</button></div></div>`;
+}
+function scrollRow(id,dir){const el=document.getElementById(id);if(el)el.scrollBy({left:dir*600,behavior:'smooth'})}
+
+// Register items globally for onclick access
+function registerItems(){ALL.forEach(i=>{window['__item_'+i.id]=i})}
+
+// ===================== HOME =====================
+function renderHome(){
+  registerItems();
+  // dots
+  const dotsEl=document.getElementById('hero-dots');
+  dotsEl.innerHTML=heroItems.map((_,i)=>`<button class="dot${i===heroIdx?' active':''}" onclick="heroIdx=${i};setHero(${i});startHeroTimer()"></button>`).join('');
+  setHero(heroIdx);
+  startHeroTimer();
+
+  const byCat=cat=>MOVIES.filter(m=>m.cat.includes(cat));
+  const tvByCat=cat=>TV.filter(t=>t.cat.includes(cat));
+
+  // Continue watching
+  const cont=getContinue().map(c=>ALL.find(i=>i.id===c.id)).filter(Boolean);
+  let rows='';
+  if(cont.length)rows+=makeRow('Continue Watching',cont);
+  rows+=makeRow('🔥 Trending Now',byCat('Trending'));
+  rows+=makeRow('Popular on STREAMFLIX',byCat('Popular'));
+  rows+=makeRow('⭐ Top Rated',byCat('Top Rated'));
+  rows+=makeRow('New Releases',byCat('New Releases'));
+  rows+=makeRow('🎬 Action',byCat('Action'));
+  rows+=makeRow('😂 Comedy',byCat('Comedy'));
+  rows+=makeRow('🚀 Sci-Fi',byCat('Sci-Fi'));
+  rows+=makeRow('😱 Thriller',byCat('Thriller'));
+  rows+=makeRow('📺 Top TV Series',tvByCat('Trending'),'tv');
+  document.getElementById('home-rows').innerHTML=rows;
+  document.getElementById('home-footer').innerHTML=makeFooter();
+}
+
+// ===================== MOVIES =====================
+const GENRES=['All','Action','Adventure','Animation','Comedy','Crime','Drama','History','Horror','Music','Mystery','Sci-Fi','Thriller'];
+function renderMovieGenrePills(){
+  document.getElementById('movies-genre-pills').innerHTML=GENRES.map(g=>`<button class="genre-pill${g===moviesActiveGenre?' active':''}" onclick="moviesActiveGenre='${g}';renderMovieGenrePills();filterMovies()">${g}</button>`).join('');
+}
+function filterMovies(){
+  const q=(document.getElementById('movies-search').value||'').toLowerCase();
+  const sort=document.getElementById('movies-sort').value;
+  let list=MOVIES.filter(m=>{
+    const genreOk=moviesActiveGenre==='All'||m.genre.includes(moviesActiveGenre);
+    const searchOk=!q||m.title.toLowerCase().includes(q)||m.genre.some(g=>g.toLowerCase().includes(q));
+    return genreOk&&searchOk;
+  });
+  if(sort==='rating')list.sort((a,b)=>b.rating-a.rating);
+  else if(sort==='year')list.sort((a,b)=>b.year-a.year);
+  else list.sort((a,b)=>a.title.localeCompare(b.title));
+  document.getElementById('movies-count').textContent=`${list.length} film${list.length!==1?'s':''}`;
+  document.getElementById('movies-grid').innerHTML=list.length?list.map(m=>{
+    const inList=isInList(m.id);
+    return`<div class="grid-card" onclick="showPage('details',window.__item_${m.id})">
+      <img src="${m.poster}" alt="${m.title}" loading="lazy"/>
+      <div class="grid-card-overlay">
+        <span class="grid-card-rating">★ ${m.rating}</span>
+        <button class="grid-card-play" onclick="event.stopPropagation();openTrailer('${m.trailer}',window.__item_${m.id})">▶</button>
+        <button class="grid-card-add ${inList?'in-list':''}" id="gca-${m.id}" onclick="event.stopPropagation();cardToggleList(${m.id})">${inList?'✓ In List':'+ My List'}</button>
+      </div>
+      <div class="grid-card-info"><p>${m.title}</p><span>${m.year} · ${m.runtime}</span></div>
+    </div>`;
+  }).join(''):`<div class="empty-state" style="grid-column:1/-1"><div class="emoji">🎬</div><p>No movies found</p></div>`;
+}
+function renderMovies(){
+  registerItems();
+  renderMovieGenrePills();
+  filterMovies();
+  document.getElementById('movies-footer').innerHTML=makeFooter();
+}
+
+// ===================== TV =====================
+function renderTV(){
+  registerItems();
+  document.getElementById('tv-grid').innerHTML=TV.map(t=>{
+    const inList=isInList(t.id);
+    return`<div class="tv-grid-card" onclick="showPage('details',window.__item_${t.id})">
+      <img class="tv-grid-backdrop" src="${t.backdrop}" alt="${t.title}" loading="lazy"/>
+      <div class="tv-grid-body">
+        <div class="tv-grid-title">${t.title}</div>
+        <div class="tv-grid-meta">${t.seasons} Seasons · ${t.episodes} Episodes · ${t.year}</div>
+        <div class="tv-grid-desc">${t.desc}</div>
+        <div class="tv-grid-footer">
+          <span class="tv-rating">★ ${t.rating}</span>
+          <button class="tv-grid-add ${inList?'in-list':''}" id="tva-${t.id}" onclick="event.stopPropagation();cardToggleList(${t.id})">${inList?'✓ Saved':'+ My List'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('tv-footer').innerHTML=makeFooter();
+}
+
+// ===================== DETAILS =====================
+function renderDetails(item){
+  registerItems();
+  currentDetailItem=item;
+  const isTV=item.type==='tv';
+  document.getElementById('details-backdrop').style.backgroundImage=`url(${item.backdrop})`;
+  document.getElementById('details-poster').src=item.poster;
+  document.getElementById('details-poster').alt=item.title;
+  document.getElementById('details-genres').innerHTML=item.genre.map(g=>`<span class="details-genre-tag">${g}</span>`).join('');
+  document.getElementById('details-title').textContent=item.title;
+  document.getElementById('details-meta').innerHTML=`<span class="details-rating">★ ${item.rating}</span><span style="color:#aaa">${item.year}</span><span style="color:#aaa">${isTV?item.seasons+' Seasons':item.runtime}</span><span class="details-age">${item.age}</span>`;
+  document.getElementById('details-desc').textContent=item.desc;
+  document.getElementById('details-credits').innerHTML=`<div>${isTV?'Created by':'Director'}: <span>${isTV?item.creator:item.director}</span></div><div>Cast: <span>${item.cast.join(', ')}</span></div>${isTV?`<div>Episodes: <span>${item.episodes} episodes across ${item.seasons} seasons</span></div>`:''}`;
+
+  const playBtn=document.getElementById('details-play-btn');
+  playBtn.onclick=()=>openTrailer(item.trailer,item);
+
+  const listBtn=document.getElementById('details-list-btn');
+  const inList=isInList(item.id);
+  listBtn.textContent=inList?'✓ In My List':'+ My List';
+  listBtn.style.background=inList?'var(--accent)':'transparent';
+  listBtn.style.borderColor=inList?'var(--accent)':'#666';
+  listBtn.onclick=()=>{
+    const result=toggleList(item);
+    listBtn.textContent=result?'✓ In My List':'+ My List';
+    listBtn.style.background=result?'var(--accent)':'transparent';
+    listBtn.style.borderColor=result?'var(--accent)':'#666';
+  };
+
+  // Similar
+  if(!isTV){
+    const similar=MOVIES.filter(m=>m.id!==item.id&&m.genre.some(g=>item.genre.includes(g))).slice(0,10);
+    document.getElementById('similar-row').innerHTML=makeRow('More Like This',similar);
+  } else {
+    document.getElementById('similar-row').innerHTML='';
+  }
+  document.getElementById('details-footer').innerHTML=makeFooter();
+}
+
+// ===================== MY LIST =====================
+function renderMyList(){
+  registerItems();
+  const saved=getMyList().map(s=>ALL.find(i=>i.id===s.id)).filter(Boolean);
+  document.getElementById('mylist-count').textContent=`${saved.length} title${saved.length!==1?'s':''} saved`;
+  document.getElementById('mylist-grid').innerHTML=saved.length?saved.map(item=>`
+    <div class="mylist-card" onclick="showPage('details',window.__item_${item.id})">
+      <img src="${item.poster}" alt="${item.title}" loading="lazy"/>
+      <button class="mylist-remove" onclick="event.stopPropagation();removeFromMyList(${item.id})" title="Remove">✕</button>
+      <span class="mylist-type">${item.type==='tv'?'📺':'🎬'}</span>
+      <div class="mylist-label"><p>${item.title}</p><span>★ ${item.rating} · ${item.year}</span></div>
+    </div>`).join(''):`<div class="empty-state" style="grid-column:1/-1"><div class="emoji">📋</div><p style="margin-bottom:8px">Your list is empty</p><button class="btn-play" onclick="showPage('movies')" style="margin-top:8px">Browse Movies</button></div>`;
+  document.getElementById('mylist-footer').innerHTML=makeFooter();
+}
+function removeFromMyList(id){
+  let l=getMyList().filter(i=>i.id!==id);saveMyList(l);showToast('Removed from My List');renderMyList();
+}
+
+// ===================== SEARCH =====================
+function handleSearch(val){
+  if(val.trim()){showPage('search');document.getElementById('search-page-input').value=val;handleSearchPage(val);}
+}
+function handleSearchPage(val){
+  const q=val.toLowerCase().trim();
+  if(!q){document.getElementById('search-results').innerHTML='';document.getElementById('search-count').textContent='';return;}
+  const results=ALL.filter(i=>i.title.toLowerCase().includes(q)||i.genre.some(g=>g.toLowerCase().includes(q))||String(i.year).includes(q));
+  document.getElementById('search-count').textContent=results.length?`${results.length} result${results.length!==1?'s':''} for "${val}"`:`No results for "${val}"`;
+  document.getElementById('search-results').innerHTML=results.length?results.map(item=>{
+    const inList=isInList(item.id);
+    return`<div class="result-card" onclick="showPage('details',window.__item_${item.id})">
+      <img class="result-poster" src="${item.poster}" alt="${item.title}" loading="lazy"/>
+      <div class="result-body">
+        <div class="result-title">${item.title}</div>
+        <div class="result-meta">${item.type==='tv'?'📺 TV Show':'🎬 Movie'} · ${item.year} · ★ ${item.rating}</div>
+        <div class="result-desc">${item.desc}</div>
+        <div class="result-btns">
+          <button class="result-play" onclick="event.stopPropagation();openTrailer('${item.trailer}',window.__item_${item.id})">▶ Play</button>
+          <button class="result-add ${inList?'in-list':''}" id="ra-${item.id}" onclick="event.stopPropagation();cardToggleList(${item.id})">${inList?'✓ Saved':'+ My List'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join(''):`<div class="empty-state"><div class="emoji">🔍</div><p>No matches. Try a title, genre, or year.</p></div>`;
+}
+
+// ===================== SCROLL NAV =====================
+window.addEventListener('scroll',()=>{
+  document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>20);
+});
+
+// ===================== INIT =====================
+registerItems();
+renderHome();
+showPage('home');
+</script>
+</body>
+</html>
